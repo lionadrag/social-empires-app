@@ -20,7 +20,7 @@ jobs:
         run: npm install --no-audit --no-fund
 
       - name: Crear programa
-        run: npx @electron/packager . SocialEmpires --platform=win32 --arch=x64 --out=dist --overwrite --ignore="node_modules/(electron|@electron)"
+        run: npx @electron/packager . SocialEmpires --platform=win32 --arch=x64 --out=dist --overwrite
 
       - uses: actions/upload-artifact@v4
         with:
