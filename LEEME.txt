@@ -1,0 +1,3 @@
+App Android de Social Empires (cliente para un servidor privado).
+Al abrirla pide la direccion del servidor y la recuerda.
+Se compila con GitHub Actions: ver las instrucciones del chat.
