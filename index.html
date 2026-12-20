@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Social Empires</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#3f7a14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Social Empires">
+<style>
+  :root { --grass:#6aa62a; --grass-dark:#3f7a14; --gold:#f3c53a; --wood:#6e5335; --paper:#fff8dc; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: flex; align-items: center; justify-content: center;
+    background: var(--grass);
+    background-image: radial-gradient(circle at 20% 20%, #86c13d 0, transparent 45%), radial-gradient(circle at 80% 90%, #4f8f1a 0, transparent 50%);
+    font-family: "Trebuchet MS", "Lucida Grande", Verdana, sans-serif;
+    color: var(--wood);
+  }
+  .card {
+    width: min(92vw, 480px); background: var(--paper);
+    border: 4px solid var(--wood); border-radius: 14px;
+    padding: 22px 24px 20px; box-shadow: 0 6px 0 var(--grass-dark); text-align: center;
+  }
+  h1 { margin: 0 0 8px; font-size: 26px; }
+  #estado { font-size: 18px; font-weight: bold; margin: 10px 0 6px; }
+  #detalle { font-size: 14px; line-height: 1.4; margin: 0 0 12px; min-height: 2.8em; }
+  .rueda { width: 34px; height: 34px; margin: 6px auto 4px; border: 5px solid #e3d29a; border-top-color: var(--wood); border-radius: 50%; animation: gira 1s linear infinite; }
+  @keyframes gira { to { transform: rotate(360deg); } }
+  button { width: 100%; padding: 12px; font-size: 17px; font-weight: bold; color: var(--wood); background: var(--gold); border: 3px solid var(--wood); border-radius: 8px; cursor: pointer; }
+  button:active { transform: translateY(2px); }
+  details { text-align: left; margin-top: 14px; font-size: 13px; line-height: 1.45; }
+  summary { cursor: pointer; font-weight: bold; }
+</style>
+</head>
+<body>
+<main class="card">
+  <h1>&#127984; Social Empires</h1>
+  <div class="rueda" id="rueda"></div>
+  <div id="estado">Buscando el servidor...</div>
+  <p id="detalle"></p>
+  <button id="otra" type="button">Intentar ahora</button>
+  <details>
+    <summary>Como poner el juego en mi celular</summary>
+    <p><b>Android (Chrome):</b> toca los 3 puntitos de arriba y elige "Instalar app" o "Agregar a pantalla principal".<br>
+    <b>iPhone (Safari):</b> toca el boton Compartir y elige "Anadir a pantalla de inicio".<br>
+    Asi siempre entras desde el icono, aunque el servidor cambie de direccion.</p>
+  </details>
+</main>
+<script>
+(function () {
+  var PRUEBA_IMG = '/img/profile/1025.png';   // imagen del servidor: si carga, el servidor esta encendido
+  var estado = document.getElementById('estado');
+  var detalle = document.getElementById('detalle');
+  var boton = document.getElementById('otra');
+  var timer = null, corriendo = false;
+
+  function limpiar(u) {
+    try {
+      var x = new URL(String(u || '').trim());
+      var local = (x.hostname === 'localhost' || x.hostname === '127.0.0.1');
+      if (x.protocol !== 'https:' && !local) return null;
+      return x.origin;
+    } catch (e) { return null; }
+  }
+  function leer() {
+    return fetch('enlace.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error('sin archivo');
+      return r.json();
+    });
+  }
+  function vivo(base) {
+    return new Promise(function (resolve) {
+      var img = new Image();
+      var t = setTimeout(function () { resolve(false); }, 8000);
+      img.onload = function () { clearTimeout(t); resolve(true); };
+      img.onerror = function () { clearTimeout(t); resolve(false); };
+      img.src = base + PRUEBA_IMG + '?t=' + Date.now();
+    });
+  }
+  function mostrarApagado(info) {
+    estado.textContent = 'El servidor esta apagado o cambio de direccion';
+    var txt = 'Esperando a que lionadrag lo encienda. Esta pagina vuelve a buscar sola cada 10 segundos; puedes dejarla abierta.';
+    if (info && info.actualizado) txt += ' Ultima vez encendido: ' + info.actualizado + '.';
+    detalle.textContent = txt;
+  }
+  function intentar() {
+    if (corriendo) return;
+    corriendo = true;
+    clearTimeout(timer);
+    estado.textContent = 'Buscando el servidor...';
+    detalle.textContent = '';
+    var info = null;
+    leer().then(function (j) {
+      info = j;
+      var u = limpiar(j && j.url);
+      if (!u) throw new Error('sin enlace');
+      return vivo(u).then(function (ok) {
+        if (!ok) throw new Error('apagado');
+        estado.textContent = 'Entrando al juego...';
+        detalle.textContent = 'Un momento';
+        window.location.replace(u);
+        return 'entrando';
+      });
+    }).then(function (r) {
+      if (r === 'entrando') return;
+    }, function () {
+      mostrarApagado(info);
+      corriendo = false;
+      timer = setTimeout(intentar, 10000);
+    });
+  }
+  boton.addEventListener('click', function () { corriendo = false; intentar(); });
+  if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js'); } catch (e) {} }
+  intentar();
+})();
+</script>
+</body>
+</html>
